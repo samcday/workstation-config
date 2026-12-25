@@ -9,7 +9,9 @@ cargo --version
 go version
 kubectl version --client
 oras version
-sops --version
+cfssl version
+k9s version --short
+sops --disable-version-check --version
 
 pkg-config --modversion libphosh-0.45 gtk+-3.0 wlroots-0.20
 phoc --version
