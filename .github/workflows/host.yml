@@ -71,20 +71,31 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build image
+        shell: bash
         env:
           NO_CACHE: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         run: |
+          build() {
+            sudo env TMPDIR="$TMPDIR" buildah build --format docker --pull=always \
+              --authfile "${DOCKER_CONFIG:-$HOME/.docker}/config.json" \
+              --tag "$RAW_IMAGE" "$@" host/
+          }
+
           if [[ "$NO_CACHE" == true ]]; then
-            # Refresh live RPMs. A failed intermediate cache upload must not block publication.
-            cache_args=(--no-cache --layers=false)
+            # Weekly and manual refreshes always use live RPM repositories.
+            build --no-cache --layers=false
           else
             cache="$REGISTRY/$IMAGE_NAME/build-cache-host"
-            cache_args=(--layers --cache-ttl=168h --cache-from "$cache" --cache-to "$cache")
+            log="$RUNNER_TEMP/host-build.log"
+            # Buildah can lose an intermediate image during export ("image not known").
+            # Retry only cache export failures, never a failing Containerfile step.
+            build --layers --cache-ttl=168h --cache-from "$cache" --cache-to "$cache" 2>&1 | tee "$log" || {
+              status=$?
+              grep -q '^Error: failed pushing cache to ' "$log" || exit "$status"
+              echo '::warning::Host cache export failed; rebuilding without the layer cache'
+              build --no-cache --layers=false
+            }
           fi
-          sudo env TMPDIR="$TMPDIR" buildah build --format docker \
-            --pull=always "${cache_args[@]}" \
-            --authfile "${DOCKER_CONFIG:-$HOME/.docker}/config.json" \
-            --tag "$RAW_IMAGE" host/
           df -h / /var/lib/containers
 
       # Rechunk deletes this job's raw image after creating the OSTree commit.
