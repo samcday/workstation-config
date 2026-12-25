@@ -1,11 +1,11 @@
 Fix DIFR prefetch deadlock on display idle (screen never unblanks).
 
 Upstream: https://github.com/NVIDIA/open-gpu-kernel-modules/pull/1286
-Head commit: 937af596675ca8ee381db35750b581cac978b59f (fetched 2026-09-18, PR still open)
+Source commit: 937af596675ca8ee381db35750b581cac978b59f
 Tracks: https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1289
 Local:  workstation-config issue #3
 
-Applied to the OS-agnostic nvidia-modeset layer only; see Dockerfile.
+Applied to the OS-agnostic nvidia-modeset layer only; see host/Containerfile.
 
 diff --git a/src/common/unix/nvidia-push/src/nvidia-push.c b/src/common/unix/nvidia-push/src/nvidia-push.c
 index 58b3dca8cc..8d70241cfc 100644

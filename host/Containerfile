@@ -38,10 +38,9 @@ RUN --mount=type=cache,id=dnfcache,destination=/var/cache/libdnf5 \
     dnf $DNF_BUILD_OPTS install -y --setopt=tsflags=noscripts \
       akmod-nvidia
 
-# Carry an upstream candidate for NVIDIA display failures (issue #3):
-# PR #1286 bounds DIFR prefetch waits and resets faulted channels (#1289).
-# 615.78.08 includes HPD-low DisplayPort detach handling, superseding PR #1359.
-# The DIFR patch alone does not establish that all display-wake hangs are fixed.
+# Carry the DIFR prefetch workaround for display-wake hangs (issue #3).
+# Upstream PR #1286 closed unmerged; nvWriteGpEntry still waits indefinitely
+# for a free slot if the display channel stalls without reporting an error.
 # rpmfusion's kmodsrc ships the nvidia-modeset OS-agnostic
 # layer as a precompiled blob (nv-modeset-kernel.o_binary) so the patch can't
 # go through the akmod. Instead: fetch the upstream tree at the matching tag,
@@ -123,16 +122,13 @@ RUN --mount=type=cache,id=dnfcache,destination=/var/cache/libdnf5 \
     wl-clipboard \
     zsh
 
-# Discord Rich Presence for MPRIS players. The upstream binary needs openssl3-libs,
-# not Fedora 45's default OpenSSL 4.
-RUN --mount=type=cache,id=dnfcache,destination=/var/cache/libdnf5 \
-    dnf $DNF_BUILD_OPTS install -y openssl3-libs
+# Discord Rich Presence for MPRIS players.
 RUN set -eu; \
-    version=1.9.1; \
+    version=1.10.0; \
     workdir=$(mktemp -d); \
     curl -fsSL --retry 3 -o "$workdir/mprisence.tar.gz" \
       "https://github.com/lazykern/mprisence/releases/download/v${version}/mprisence-v${version}-x86_64-unknown-linux-gnu.tar.gz"; \
-    echo "5c42efd84275d0114a9d49a070d6dd0f44242d38daa25c64ee3de54de072c000  $workdir/mprisence.tar.gz" | sha256sum -c -; \
+    echo "899f69668c8e8d0c305b2152bc83fb464aad38efe2275bb4ca5c1d9a3ad027a3  $workdir/mprisence.tar.gz" | sha256sum -c -; \
     tar -xzf "$workdir/mprisence.tar.gz" -C "$workdir" mprisence; \
     install -m 0755 "$workdir/mprisence" /usr/bin/mprisence; \
     /usr/bin/mprisence --version; \
